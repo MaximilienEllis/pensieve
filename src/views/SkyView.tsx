@@ -350,8 +350,9 @@ function Tooltip({
  * cheap (a single pass through the active stars).
  *
  * The label sits 25px above the topmost star in the constellation rather
- * than at the centroid, so it doesn't overlap any star. Solo stars
- * (constellations of one) get no label — they don't need one yet.
+ * than at the centroid, so it doesn't overlap any star. Solo constellations
+ * get a label too — that way a freshly-tagged star isn't anonymous until a
+ * second one arrives.
  */
 function ConstellationLabels({ stars }: { stars: Star[] }) {
   const labels = useMemo(() => {
@@ -362,7 +363,6 @@ function ConstellationLabels({ stars }: { stars: Star[] }) {
       groups.set(s.constellation, arr);
     }
     return Array.from(groups.entries())
-      .filter(([, ss]) => ss.length > 1)
       .map(([name, ss]) => {
         const cx = ss.reduce((sum, s) => sum + s.position.x, 0) / ss.length;
         const topY = Math.min(...ss.map(s => s.position.y - s.size * 4));
