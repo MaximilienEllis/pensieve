@@ -67,12 +67,34 @@ export async function snoozeStar(id: string, until: number): Promise<void> {
   });
 }
 
-/** Edit title, description, or constellation in place. */
+/**
+ * Edit title, description, or constellation in place.
+ *
+ * Retagging is special: a star that changes constellation drifts over to
+ * live near its new peers, instead of staying put and dragging the new
+ * constellation's label centroid out toward it. We re-run the placement
+ * algorithm with the new tag — same logic as a fresh capture, just from
+ * the star's current position. Hand-placed stars (positionLocked) are
+ * left alone; the user picked that spot on purpose.
+ */
 export async function editStar(
   id: string,
   patch: Partial<Pick<Star, 'title' | 'description' | 'constellation'>>,
 ): Promise<void> {
-  await db.stars.update(id, { ...patch, updatedAt: Date.now() });
+  const update: Partial<Star> = { ...patch, updatedAt: Date.now() };
+
+  if (patch.constellation !== undefined) {
+    const star = await db.stars.get(id);
+    if (star && star.constellation !== patch.constellation && !star.positionLocked) {
+      const others = await db.stars
+        .where('status').equals('active')
+        .and(s => s.id !== id)
+        .toArray();
+      update.position = placeNewStar(patch.constellation, others, DEFAULT_BOUNDS);
+    }
+  }
+
+  await db.stars.update(id, update);
 }
 
 /** Change a star's type (and its color/aura with it). */
