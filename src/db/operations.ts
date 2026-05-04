@@ -67,10 +67,10 @@ export async function snoozeStar(id: string, until: number): Promise<void> {
   });
 }
 
-/** Edit title or description in place. */
+/** Edit title, description, or constellation in place. */
 export async function editStar(
   id: string,
-  patch: Partial<Pick<Star, 'title' | 'description'>>,
+  patch: Partial<Pick<Star, 'title' | 'description' | 'constellation'>>,
 ): Promise<void> {
   await db.stars.update(id, { ...patch, updatedAt: Date.now() });
 }

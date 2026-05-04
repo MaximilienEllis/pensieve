@@ -44,6 +44,7 @@ export function DetailPanel({ star, starScreenPos, containerRect, onClose }: Pro
   const [editing, setEditing] = useState(false);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const descRef = useRef<HTMLParagraphElement>(null);
+  const constRef = useRef<HTMLSpanElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
 
   // Reset local state when switching stars.
@@ -76,7 +77,21 @@ export function DetailPanel({ star, starScreenPos, containerRect, onClose }: Pro
     if (!editing) return;
     const newTitle = titleRef.current?.textContent?.trim() || star.title;
     const newDesc = descRef.current?.textContent ?? '';
-    editStar(star.id, { title: newTitle, description: newDesc });
+    // Constellation rules: strip a leading '#', trim, lowercase, collapse
+    // whitespace to '-'. Empty falls back to existing tag (we don't allow
+    // a star to be tag-less — placement and labels both need a key).
+    const rawConst = constRef.current?.textContent ?? '';
+    const normConst = rawConst
+      .replace(/^#/, '')
+      .trim()
+      .toLowerCase()
+      .replace(/\s+/g, '-');
+    const newConst = normConst || star.constellation;
+    editStar(star.id, {
+      title: newTitle,
+      description: newDesc,
+      constellation: newConst,
+    });
     setEditing(false);
   }
 
@@ -116,6 +131,16 @@ export function DetailPanel({ star, starScreenPos, containerRect, onClose }: Pro
     <div ref={panelRef} className="panel show" style={style}>
       <div className="panel-head">
         <span className="panel-type">{star.type}</span>
+        <span
+          ref={constRef}
+          className={`panel-const ${editing ? 'editing' : ''}`}
+          contentEditable={editing}
+          suppressContentEditableWarning
+          spellCheck={false}
+          title={editing ? 'Edit tag' : `#${star.constellation}`}
+        >
+          {`#${star.constellation}`}
+        </span>
         <button className="panel-close" onClick={onClose} aria-label="Close">×</button>
       </div>
       <h4
